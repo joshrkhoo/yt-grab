@@ -4,6 +4,7 @@ import AppKit
 enum Format: String, CaseIterable, Identifiable {
     case mp4 = "MP4"
     case mp3 = "MP3"
+    case txt = "TXT"
     var id: String { rawValue }
 }
 
@@ -62,6 +63,8 @@ final class Downloader: ObservableObject {
     @AppStorage("format") var format: Format = .mp4
     @AppStorage("quality") var quality: Int = 1080
     @AppStorage("bitrate") var bitrate: Int = 320
+    // "txt" for plain text, "srt" for subtitles with timestamps
+    @AppStorage("transcriptStyle") var transcriptStyle: String = "txt"
 
     let outDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
 
@@ -83,6 +86,7 @@ final class Downloader: ObservableObject {
             .filter { $0.hasPrefix("http") }
         for link in links {
             let job = Job(url: link, isAudio: format == .mp3)
+            if format == .txt { job.detail = "Fetching transcript…" }
             jobs.insert(job, at: 0)
             run(job)
         }
@@ -90,10 +94,10 @@ final class Downloader: ObservableObject {
 
     private func run(_ job: Job) {
         var args = [scriptPath]
-        if format == .mp3 {
-            args += ["--audio", "--bitrate", String(bitrate)]
-        } else {
-            args += ["--quality", String(quality)]
+        switch format {
+        case .mp3: args += ["--audio", "--bitrate", String(bitrate)]
+        case .mp4: args += ["--quality", String(quality)]
+        case .txt: args += [transcriptStyle == "srt" ? "--srt" : "--transcript"]
         }
         args += ["--out", outDir.path, job.url]
 
@@ -295,7 +299,7 @@ struct PanelView: View {
                     ForEach(Format.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                .frame(width: 110)
+                .frame(width: 160)
                 .labelsHidden()
             }
 
@@ -318,16 +322,23 @@ struct PanelView: View {
             }
 
             HStack {
-                if dl.format == .mp4 {
+                switch dl.format {
+                case .mp4:
                     Picker("Quality", selection: $dl.quality) {
                         ForEach([2160, 1440, 1080, 720, 480, 360], id: \.self) { Text("\($0)p").tag($0) }
                     }
                     .frame(width: 150)
-                } else {
+                case .mp3:
                     Picker("Bitrate", selection: $dl.bitrate) {
                         ForEach([320, 256, 192, 128], id: \.self) { Text("\($0) kb/s").tag($0) }
                     }
                     .frame(width: 160)
+                case .txt:
+                    Picker("Style", selection: $dl.transcriptStyle) {
+                        Text("Plain text").tag("txt")
+                        Text("Timestamps (.srt)").tag("srt")
+                    }
+                    .frame(width: 185)
                 }
                 Spacer()
                 Button("Paste") {
