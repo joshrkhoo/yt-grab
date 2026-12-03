@@ -1,6 +1,6 @@
 # YT Grab
 
-**Paste a YouTube link, get an MP4 or MP3 on your Mac.**
+**Paste a YouTube link, get an MP4, MP3 or transcript on your Mac.**
 
 <p align="center">
   <img src="docs/demo.gif" alt="YT Grab demo: click the menu-bar icon, paste three links, click Download, and watch them finish" width="600">
@@ -10,6 +10,7 @@ YT Grab is a free little app that lives in your Mac's menu bar. Paste one or mor
 
 - Runs entirely on your Mac. There's no website, no ads, no account and no upload limit.
 - MP4 up to 4K, or MP3 up to 320 kb/s with cover art
+- Transcripts as plain text or timestamped subtitles (`.srt`)
 - Several links at once, with progress bars
 - Also works as a Terminal command (`ytgrab`) if you prefer that
 
@@ -77,7 +78,7 @@ brew upgrade yt-dlp
 
 1. Click the ↓ icon in the menu bar.
 2. Paste one or more links (one per line), or click **Paste**.
-3. Choose **MP4** or **MP3**, and a quality or bitrate.
+3. Choose **MP4** (video), **MP3** (audio) or **TXT** (transcript), and a quality, bitrate or transcript style.
 4. Click **Download** or press ⌘↩.
 
 Each link shows its title, a progress bar and what's happening ("Downloading video · 42% · 3.1 MB/s · 00:12 left", then "Merging video and audio…"). ✕ cancels it, and the magnifying glass shows the finished file in Finder. Downloads keep running after you close the panel. While any are running, the menu bar shows the overall percentage next to the icon (↓ 42%), and a sound plays when each one finishes.
@@ -92,12 +93,18 @@ ytgrab -a 'https://youtu.be/dQw4w9WgXcQ'       # MP3, 320 kb/s
 ytgrab -q 720 'url1' 'url2' 'url3'              # several at once
 ytgrab                                          # paste links, blank line to start
 ytgrab -a -o ~/Music/inbox 'url'                # custom folder
+ytgrab -t 'url'                                 # transcript as plain text
+ytgrab -s 'url'                                 # transcript with timestamps (.srt)
+ytgrab -t -l es 'url'                           # Spanish transcript
 ytgrab -U                                       # update yt-dlp
 ```
 
 | Option | Meaning |
 | --- | --- |
 | `-a`, `--audio` | MP3 instead of MP4 |
+| `-t`, `--transcript` | transcript as plain text (`.txt`) |
+| `-s`, `--srt` | transcript with timestamps (`.srt`) |
+| `-l CODE` | transcript language (default `en`) |
 | `-q N` | max video height (default 1080) |
 | `-b N` | MP3 bitrate (default 320) |
 | `-o DIR` | save folder (default `~/Downloads`, or `$YTGRAB_DIR`) |
@@ -117,6 +124,7 @@ To download every link in a buffer (one per line), run `:w !ytgrab`. Add `-a` af
 ## Notes
 
 - MP4s prefer H.264 + AAC, so they open in QuickTime, Photos and iMovie. YouTube only serves H.264 up to 1080p, so above that you may get VP9/AV1.
+- Transcripts use the creator's uploaded captions when there are any, otherwise YouTube's auto-generated ones (no punctuation, occasional misheard words). Videos with no captions at all can't be transcribed.
 - If downloads start failing, YouTube has probably changed something. Run `ytgrab -U`.
 - For personal use. Downloading may break the source site's terms of service.
 
